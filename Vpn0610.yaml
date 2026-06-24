@@ -1,0 +1,73 @@
+port: 7890
+socks-port: 7891
+allow-lan: false
+mode: Rule
+log-level: info
+external-controller: 127.0.0.1:9090
+
+proxies:
+  - {name: VPN1, server: 43.135.126.95, port: 30678, type: ss, cipher: aes-256-gcm, password: kj8JWu2AMW}
+  - {name: VPN2, server: 119.28.192.172, port: 30678, type: ss, cipher: aes-256-gcm, password: kj8JWu2AMW}
+  - {name: VPN3, server: 150.109.104.108, port: 30678, type: ss, cipher: aes-256-gcm, password: kj8JWu2AMW}
+  - {name: VPN4, server: 43.155.33.161, port: 30678, type: ss, cipher: aes-256-gcm, password: kj8JWu2AMW}
+
+proxy-groups:
+  - name: ♻️ 自动选择
+    type: url-test
+    url: http://www.gstatic.com/generate_204
+    interval: 300
+    proxies:
+      - VPN1
+      - VPN2
+      - VPN3
+      - VPN4
+  - name: 👑 节点选择
+    type: select
+    proxies:
+      - ♻️ 自动选择
+      - VPN1
+      - VPN2
+      - VPN3
+      - VPN4
+
+rules:
+  # Chrome 走代理 🔥
+  - PROCESS-NAME,Google Chrome,👑 节点选择
+  - PROCESS-NAME,chrome,👑 节点选择
+  - PROCESS-NAME,Chrome,👑 节点选择
+  
+  # Safari 走本地網路
+  - PROCESS-NAME,Safari,DIRECT
+  - PROCESS-NAME,safari,DIRECT
+  
+  # Edge 走代理（可選）
+  - PROCESS-NAME,Microsoft Edge,👑 节点选择
+  - PROCESS-NAME,msedge,👑 节点选择
+  
+  # Telegram 走本地網路
+  - PROCESS-NAME,Telegram,DIRECT
+  - PROCESS-NAME,telegram,DIRECT
+  
+  # 中國大陸 IP 直連
+  - GEOIP,CN,DIRECT
+  
+  # 其他流量直連
+  - MATCH,DIRECT
+
+  - DOMAIN-SUFFIX,google.com,DIRECT
+  - DOMAIN-KEYWORD,google,DIRECT
+  - DOMAIN-SUFFIX,ad.com,REJECT
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: redir-host
+  nameserver:
+    - 1.1.1.1        # Cloudflare DNS
+    - 8.8.8.8        # Google DNS
+    - 8.8.4.4        # Google DNS 备用
+    - 223.5.5.5      # 阿里公共 DNS（国内解析快）
+  fallback:
+    - tls://1.1.1.1
+    - tls://8.8.4.4
+    - tls://dns.google  # 新增这个更有容错
